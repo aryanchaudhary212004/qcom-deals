@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QDeals - quick commerce price tracker</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #1b64be;
+  --good: #006c10; --bad: #b4282a; --chip: #f0f0ec;
+  --s-blinkit: #257de0; --s-zepto: #f47230; --s-instamart: #00b894; --s-bigbasket: #f2a600;
+  --s-flipkart_minutes: #ee7fac; --s-amazon_now: #008a17; --s-jiomart: #6a4ce2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --border: #2c2c2c; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --good: #3cc85a; --bad: #eb6263; --chip: #242424;
+    --s-blinkit: #338ced; --s-zepto: #e76624; --s-instamart: #00a888; --s-bigbasket: #d28e05;
+    --s-flipkart_minutes: #e24d8b; --s-amazon_now: #0aac23; --s-jiomart: #9887ef;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center;
+  padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
+header h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+header .meta { color: var(--text-secondary); font-size: 13px; }
+select, input { font: inherit; color: inherit; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 60px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; cursor: pointer; }
+.tile .n { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tile .l { color: var(--text-secondary); font-size: 13px; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
+nav button { font: inherit; border: 0; background: transparent; color: var(--text-secondary);
+  padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+nav button.on { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 0 0 1px var(--border); font-weight: 600; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.card p.hint { margin: 0; padding: 12px 16px; color: var(--text-secondary); border-bottom: 1px solid var(--border); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.03em; }
+td.num, th.num { text-align: right; }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover { background: var(--chip); }
+tr:last-child td { border-bottom: 0; }
+.sub { color: var(--text-secondary); font-size: 12px; }
+.plat { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.plat i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--chip); white-space: nowrap; }
+.pill.good { color: var(--good); } .pill.bad { color: var(--bad); }
+.down { color: var(--good); font-weight: 600; } .up { color: var(--bad); }
+.empty { padding: 28px; text-align: center; color: var(--text-secondary); }
+/* product panel */
+#panel { margin-top: 20px; }
+#panel h2 { font-size: 18px; margin: 0 0 2px; }
+.panel-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.range button { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); padding: 4px 10px; cursor: pointer; }
+.range button:first-child { border-radius: 8px 0 0 8px; } .range button:last-child { border-radius: 0 8px 8px 0; }
+.range button.on { color: var(--text-primary); background: var(--chip); font-weight: 600; }
+.chart-wrap { position: relative; padding: 8px 16px 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 16px 0; font-size: 13px; }
+.legend .plat { cursor: pointer; } .legend .plat.off { opacity: 0.35; }
+svg text { fill: var(--text-secondary); font-size: 11px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 150px; display: none; z-index: 2; }
+.tip .row { display: flex; justify-content: space-between; gap: 14px; }
+.verdict { font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>QDeals</h1>
+  <label>Location <select id="loc"></select></label>
+  <form id="searchForm" style="display:flex;gap:6px"><input id="q" placeholder="Search a product… e.g. amul milk" size="28"></form>
+  <span class="meta" id="asof"></span>
+</header>
+<main>
+  <div class="tiles" id="tiles"></div>
+  <nav id="tabs"></nav>
+  <div class="card" id="list"></div>
+  <div class="card" id="panel" hidden></div>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rs = v => v == null ? "–" : "₹" + (+v).toLocaleString("en-IN", {maximumFractionDigits: 2});
+const pct = v => v == null ? "–" : `<span class="${v < 0 ? "down" : v > 0 ? "up" : ""}">${v > 0 ? "+" : ""}${v}%</span>`;
+const ago = iso => { if (!iso) return "–"; const m = (Date.now() - new Date(iso)) / 60000;
+  return m < 60 ? `${Math.max(1, m|0)} min ago` : m < 2880 ? `${(m/60)|0} h ago` : `${(m/1440)|0} d ago`; };
+let PLATFORMS = {}, state = { tab: "deals", pincode: null, product: null, days: 90, hidden: new Set() };
+const pname = id => PLATFORMS[id]?.name || id;
+const plat = id => `<span class="plat"><i style="background:var(--s-${id})"></i>${esc(pname(id))}</span>`;
+const api = async (path, params = {}) => {
+  const u = new URL(path, location.origin);
+  if (state.pincode) u.searchParams.set("pincode", state.pincode);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  const r = await fetch(u); return r.json();
+};
+
+const TABS = {
+  deals: { label: "Deals today", hint: "Biggest drops versus each listing's usual (30-day median) price at this location.",
+    cols: ["Product", "App", "Now", "Usual", "vs usual", ""],
+    row: d => [`${esc(d.product_name)}<div class="sub">${esc(d.category || "")}</div>`, plat(d.platform), rs(d.current),
+               rs(d.median30), pct(d.pct_vs_median30), d.is_atl ? '<span class="pill good">All-time low</span>' : ""] },
+  atl: { label: "All-time lows", hint: "Listings at the lowest price ever recorded here (needs a few days of history).",
+    cols: ["Product", "App", "Now", "Previous low", "Usual"],
+    row: d => [esc(d.product_name), plat(d.platform), rs(d.current), rs(d.prev_atl), rs(d.median30)] },
+  cheapest: { label: "Cheapest app", hint: "Same product across apps, compared per unit. Sorted by how much you save by picking the right app.",
+    cols: ["Product", "Cheapest", "Price", "Priciest", "Save"],
+    row: d => [esc(d.product_name), plat(d.best.platform), rs(d.best.current), `${plat(d.worst_platform)} ${rs(d.worst_price)}`,
+               `<span class="down">${d.spread_pct}%</span>`], pid: d => d.product_id },
+  glitches: { label: "Price errors", hint: "Likely pricing mistakes, MRP violations and listings with a suspicious pack size. Mistakes often get fixed or cancelled quickly.",
+    cols: ["", "Product", "App", "Now", "Why"],
+    row: d => [`<span class="pill ${d.kind === "price_glitch" ? "good" : "bad"}">${{price_glitch: "Mistake?", above_mrp: "Above MRP", check_pack_size: "Pack size?"}[d.kind]}</span><div class="sub">${d.confidence} confidence</div>`,
+               esc(d.product_name), plat(d.platform), rs(d.current), esc(d.reason)] },
+};
+
+async function init() {
+  PLATFORMS = await api("/api/platforms");
+  const locs = await api("/api/locations");
+  $("#loc").innerHTML = locs.map(l => `<option value="${l.pincode}">${esc(l.label || l.city)} · ${l.pincode}</option>`).join("");
+  state.pincode = locs[0]?.pincode;
+  $("#loc").onchange = e => { state.pincode = e.target.value; refresh(); };
+  $("#searchForm").onsubmit = e => { e.preventDefault(); state.tab = "search"; renderList(); };
+  refresh();
+}
+
+async function refresh() {
+  if (!state.pincode) { $("#list").innerHTML = '<div class="empty">No data yet. Run <code>python -m qdeals demo</code> or a scrape.</div>'; return; }
+  const [s, deals, atl, gl] = await Promise.all([api("/api/summary"), api("/api/deals"), api("/api/atl"), api("/api/glitches")]);
+  $("#asof").textContent = `Prices as of ${new Date(s.as_of).toLocaleString("en-IN")} · ${s.products} products on ${s.platforms.length} apps`;
+  const tiles = [["deals", deals.length, "deals today"], ["atl", atl.length, "at all-time low"],
+                 ["glitches", gl.filter(g => g.kind === "price_glitch").length, "possible price mistakes"],
+                 ["cheapest", s.products, "products compared"]];
+  $("#tiles").innerHTML = tiles.map(([t, n, l]) => `<div class="tile" data-t="${t}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+  document.querySelectorAll(".tile").forEach(el => el.onclick = () => { state.tab = el.dataset.t; renderList(); });
+  renderList();
+  if (state.product) openProduct(state.product);
+}
+
+async function renderList() {
+  $("#tabs").innerHTML = Object.entries(TABS).map(([k, t]) => `<button class="${k === state.tab ? "on" : ""}" data-t="${k}">${t.label}</button>`).join("")
+    + (state.tab === "search" ? '<button class="on">Search</button>' : "");
+  document.querySelectorAll("#tabs button[data-t]").forEach(b => b.onclick = () => { state.tab = b.dataset.t; renderList(); });
+  if (state.tab === "search") return renderSearch();
+  const t = TABS[state.tab];
+  const rows = await api("/api/" + state.tab);
+  if (!rows.length) { $("#list").innerHTML = `<p class="hint">${t.hint}</p><div class="empty">Nothing here right now.</div>`; return; }
+  $("#list").innerHTML = `<p class="hint">${t.hint}</p><table><thead><tr>${t.cols.map((c, i) => `<th class="${i >= 2 && i <= 4 && state.tab !== "glitches" ? "num" : ""}">${c}</th>`).join("")}</tr></thead><tbody>`
+    + rows.map(d => `<tr class="click" data-pid="${t.pid ? t.pid(d) : d.product_id}">${t.row(d).map((c, i) => `<td class="${i >= 2 && i <= 4 && state.tab !== "glitches" ? "num" : ""}">${c}</td>`).join("")}</tr>`).join("")
+    + "</tbody></table>";
+  document.querySelectorAll("#list tr.click").forEach(tr => tr.onclick = () => openProduct(+tr.dataset.pid));
+}
+
+async function renderSearch() {
+  const q = $("#q").value.trim();
+  const res = q ? await api("/api/search", { q }) : [];
+  if (!res.length) { $("#list").innerHTML = `<div class="empty">${q ? "No stored products match “" + esc(q) + "”." : "Type a product name above."}</div>`; return; }
+  $("#list").innerHTML = `<p class="hint">Stored prices for “${esc(q)}”, cheapest per unit first. For a fresh check run <code>python -m qdeals compare ${esc(state.pincode)} "${esc(q)}"</code>.</p><table><thead><tr><th>Product</th><th>Cheapest now</th><th class="num">Price</th><th>Apps</th></tr></thead><tbody>`
+    + res.map(p => { const b = p.offers.find(o => o.fresh);
+      return `<tr class="click" data-pid="${p.product_id}"><td>${esc(p.product_name)}</td><td>${b ? plat(b.platform) : "–"}</td><td class="num">${rs(b?.current)}</td><td class="sub">${p.offers.length}</td></tr>`; }).join("")
+    + "</tbody></table>";
+  document.querySelectorAll("#list tr.click").forEach(tr => tr.onclick = () => openProduct(+tr.dataset.pid));
+}
+
+async function openProduct(pid) {
+  state.product = pid;
+  const p = await api(`/api/products/${pid}`, { days: state.days });
+  const el = $("#panel"); el.hidden = false;
+  const best = p.listings.find(l => l.fresh);
+  el.innerHTML = `<div class="panel-head"><div><h2>${esc(p.product_name)}</h2>
+      <div class="sub">${esc(p.category || "")} · compared ${esc(p.unit_label)}${best ? ` · cheapest now: ${esc(pname(best.platform))} at ${rs(best.current)}` : ""}</div></div>
+      <div class="range">${[30, 90].map(d => `<button data-d="${d}" class="${d === state.days ? "on" : ""}">${d} days</button>`).join("")}</div></div>
+    <div class="legend" id="legend"></div>
+    <div class="chart-wrap" id="chart"></div>
+    <table><thead><tr><th>App</th><th class="num">Now</th><th class="num">Unit</th><th class="num">All-time low</th><th class="num">Usual</th><th>Checked</th><th>Should you wait?</th></tr></thead><tbody>
+    ${p.listings.map(l => `<tr><td>${plat(l.platform)}<div class="sub" title="${esc(l.title)}">${esc(l.title)}${l.pack_text ? " · " + esc(l.pack_text) : ""}${l.match_score < 0.8 && !l.match_locked ? ` · <span class="up">match ${(l.match_score * 100) | 0}%</span>` : ""}</div></td>
+      <td class="num">${l.fresh ? rs(l.current) : '<span class="sub">out of stock</span>'}${l.is_atl ? '<div><span class="pill good">All-time low</span></div>' : ""}</td>
+      <td class="num">${l.unit_price != null ? rs(l.unit_price) : "–"}</td>
+      <td class="num">${rs(l.atl)}<div class="sub">${new Date(l.atl_ts).toLocaleDateString("en-IN", {day: "numeric", month: "short"})}</div></td>
+      <td class="num">${rs(l.median30)}</td><td class="sub">${ago(l.current_ts)}</td>
+      <td class="verdict">${esc(l.forecast.verdict)}${l.forecast.p_lower != null ? `<div class="sub">${Math.round(l.forecast.p_lower * 100)}% chance of a lower price within ${l.forecast.horizon_days} days${l.forecast.best_weekday ? " · usually cheapest on " + l.forecast.best_weekday : ""}</div>` : ""}</td></tr>`).join("")}
+    </tbody></table>`;
+  el.querySelectorAll(".range button").forEach(b => b.onclick = () => { state.days = +b.dataset.d; openProduct(pid); });
+  drawChart(p);
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function drawChart(p) {
+  const series = p.listings.filter(l => l.series.length).map(l => ({ id: l.platform, atl: l.atl,
+    pts: l.series.filter(s => s[2]).map(s => ({ t: +new Date(s[0]), v: s[1] })) }));
+  const legend = $("#legend");
+  legend.innerHTML = series.map(s => `<span class="plat ${state.hidden.has(s.id) ? "off" : ""}" data-id="${s.id}"><i style="background:var(--s-${s.id})"></i>${esc(pname(s.id))}</span>`).join("")
+    + `<span class="sub">— dashed line: all-time low of the cheapest app</span>`;
+  legend.querySelectorAll("[data-id]").forEach(e => e.onclick = () => {
+    state.hidden.has(e.dataset.id) ? state.hidden.delete(e.dataset.id) : state.hidden.add(e.dataset.id); drawChart(p); });
+  const vis = series.filter(s => !state.hidden.has(s.id) && s.pts.length);
+  const wrap = $("#chart");
+  if (!vis.length) { wrap.innerHTML = '<div class="empty">No series selected.</div>'; return; }
+  const W = wrap.clientWidth - 32, H = 280, m = { l: 52, r: 16, t: 12, b: 26 };
+  const all = vis.flatMap(s => s.pts);
+  const t0 = Math.min(...all.map(d => d.t)), t1 = Math.max(...all.map(d => d.t));
+  let v0 = Math.min(...all.map(d => d.v)), v1 = Math.max(...all.map(d => d.v));
+  const pad = (v1 - v0) * 0.08 || v1 * 0.1; v0 = Math.max(0, v0 - pad); v1 += pad;
+  const x = t => m.l + (t - t0) / (t1 - t0 || 1) * (W - m.l - m.r);
+  const y = v => m.t + (1 - (v - v0) / (v1 - v0)) * (H - m.t - m.b);
+  const nice = (() => { const step = Math.pow(10, Math.floor(Math.log10((v1 - v0) / 4))); const s = [1, 2, 5, 10].map(k => k * step).find(s => (v1 - v0) / s <= 5);
+    const out = []; for (let v = Math.ceil(v0 / s) * s; v <= v1; v += s) out.push(v); return out; })();
+  const days = (t1 - t0) / 864e5, ticks = [];
+  for (let i = 0; i <= 5; i++) ticks.push(t0 + (t1 - t0) * i / 5);
+  const path = pts => pts.map((d, i) => (i ? `H${x(d.t).toFixed(1)}V${y(d.v).toFixed(1)}` : `M${x(d.t).toFixed(1)},${y(d.v).toFixed(1)}`)).join("");
+  const cheapest = vis.reduce((a, s) => (a == null || s.atl < a.atl ? s : a), null);
+  wrap.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Price history by app">
+    ${nice.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">₹${v}</text>`).join("")}
+    ${ticks.map(t => `<text x="${x(t)}" y="${H - 6}" text-anchor="middle">${new Date(t).toLocaleDateString("en-IN", {day: "numeric", month: "short"})}</text>`).join("")}
+    <line x1="${m.l}" x2="${W - m.r}" y1="${y(cheapest.atl)}" y2="${y(cheapest.atl)}" stroke="var(--s-${cheapest.id})" stroke-dasharray="4 4" stroke-width="1.5" opacity=".8"/>
+    <text x="${W - m.r}" y="${y(cheapest.atl) - 5}" text-anchor="end">all-time low ${rs(cheapest.atl)}</text>
+    ${vis.map(s => `<path d="${path(s.pts)}" fill="none" stroke="var(--s-${s.id})" stroke-width="2" stroke-linejoin="round"/>`).join("")}
+    ${vis.map(s => { const d = s.pts[s.pts.length - 1]; return `<circle cx="${x(d.t)}" cy="${y(d.v)}" r="4.5" fill="var(--s-${s.id})" stroke="var(--surface-1)" stroke-width="2"/>`; }).join("")}
+    <line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-width="1" opacity="0"/>
+    <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="hit"/>
+  </svg>`;
+  const tip = $("#tip"), xh = wrap.querySelector("#xh"), hit = wrap.querySelector("#hit");
+  hit.onmousemove = e => {
+    const r = hit.getBoundingClientRect(), t = t0 + (e.clientX - r.left) / r.width * (t1 - t0);
+    const rows = vis.map(s => { let v = null; for (const d of s.pts) { if (d.t <= t) v = d.v; else break; } return { id: s.id, v }; }).filter(r => r.v != null).sort((a, b) => a.v - b.v);
+    xh.setAttribute("x1", x(t)); xh.setAttribute("x2", x(t)); xh.setAttribute("opacity", ".5");
+    tip.innerHTML = `<div class="sub">${new Date(t).toLocaleString("en-IN", {day: "numeric", month: "short", hour: "numeric"})}</div>` + rows.map(r => `<div class="row">${plat(r.id)}<b>${rs(r.v)}</b></div>`).join("");
+    tip.style.display = "block";
+    const left = e.pageX + 16 + 190 > window.scrollX + innerWidth ? e.pageX - 200 : e.pageX + 16;
+    tip.style.left = left + "px"; tip.style.top = (e.pageY - 20) + "px";
+  };
+  hit.onmouseleave = () => { tip.style.display = "none"; xh.setAttribute("opacity", "0"); };
+}
+window.addEventListener("resize", () => state.product && openProduct(state.product));
+init();
+</script>
+</body>
+</html>

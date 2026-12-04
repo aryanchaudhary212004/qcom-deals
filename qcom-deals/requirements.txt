@@ -1,0 +1,5 @@
+starlette>=0.37
+uvicorn>=0.29
+numpy>=1.26
+playwright>=1.44
+pytest>=8.0

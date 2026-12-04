@@ -1,0 +1,18 @@
+# One search per line. Keep this short: every line is one search per app per run.
+amul milk
+amul butter
+curd
+bread
+eggs
+atta
+toor dal
+sunflower oil
+basmati rice
+sugar
+maggi
+chips
+tea
+coffee
+detergent
+toothpaste
+shampoo
